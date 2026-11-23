@@ -1,168 +1,110 @@
-# SiteSight — Real-Time Construction Safety & PPE Computer Vision
+<div align="center">
 
-[![Live Demo](https://img.shields.io/badge/Demo-Live_GitHub_Pages-0ea5e9?style=for-the-badge&logo=googlechrome&logoColor=white)](https://abdulqader-alshihabi.github.io/SiteSight-Safety-Vision/)
-[![Colab](https://img.shields.io/badge/Notebook-Open_in_Colab-f59e0b?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/Abdulqader-Alshihabi/SiteSight-Safety-Vision/blob/main/notebooks/Construction_Safety_AI.ipynb)
-[![Model](https://img.shields.io/badge/Model-YOLO11n_PyTorch-34d399?style=for-the-badge&logo=pytorch&logoColor=white)](https://github.com/Abdulqader-Alshihabi/SiteSight-Safety-Vision)
-[![Runtime](https://img.shields.io/badge/Runtime-ONNX_WebAssembly-6366f1?style=for-the-badge&logo=webassembly&logoColor=white)](https://github.com/Abdulqader-Alshihabi/SiteSight-Safety-Vision)
-[![License](https://img.shields.io/badge/License-MIT-gray?style=for-the-badge)](LICENSE)
+# SiteSight — Zero-Cloud Construction Safety & PPE Computer Vision
 
-An enterprise-grade edge computer vision system for real-time Personal Protective Equipment (PPE) detection and occupational hazard auditing on construction job sites. Operates entirely in the visitor's browser with sub-30ms inference latency using ONNX Runtime WebAssembly, eliminating cloud streaming costs and protecting worker video privacy.
+**Browser-Native YOLO11n Object Detection Powered by ONNX Runtime Web WASM (`best.onnx`), Tracking 17 Jobsite Classes & Critical Safety Violations**
 
----
+[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-abdulqader--alshihabi.github.io/SiteSight-06B6D4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://abdulqader-alshihabi.github.io/SiteSight-Safety-Vision/)
+[![Colab Notebook](https://img.shields.io/badge/COLAB-Construction_Safety_AI.ipynb-F59E0B?style=for-the-badge&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/Abdulqader-Alshihabi/SiteSight-Safety-Vision/blob/main/notebooks/Construction_Safety_AI.ipynb)
+[![Model](https://img.shields.io/badge/YOLO11n_PyTorch-101_Fused_Layers_(2.60M)-10B981?style=for-the-badge&logo=pytorch&logoColor=white)](#model-anatomy--held-out-evaluation)
+[![Runtime](https://img.shields.io/badge/ONNX_Runtime_Web-v1.31.1_WASM-6366F1?style=for-the-badge&logo=webassembly&logoColor=white)](#dual-path-architecture)
 
-## Executive Summary & Problem Formulation
-
-Continuous occupational monitoring on industrial work sites is critical for preventing workplace injuries and maintaining OSHA / Saudi Ministry of Human Resources regulatory compliance. However, traditional cloud-streamed computer vision solutions suffer from three fundamental bottlenecks:
-1. **Excessive Bandwidth Costs:** Continuous 24/7 video streaming from remote construction sites quickly saturates 4G/5G uplinks and incurs high cloud egress and GPU compute fees.
-2. **Worker Privacy & PII Concerns:** Streaming high-definition footage to cloud servers creates legal and biometric data compliance risks under personal data protection laws.
-3. **High Latency:** Round-trip network latency delays critical alerts when personnel enter high-hazard machine swing radiuses without helmets or high-visibility gear.
-
-**SiteSight solves this through pure edge architecture:** video frames are processed directly inside the client browser or local edge gateways using an optimized YOLO11 nano model exported to ONNX FP32/INT8, generating instant structured safety audit logs with zero external server dependencies.
+[Live Browser App](https://abdulqader-alshihabi.github.io/SiteSight-Safety-Vision/) &nbsp;|&nbsp; [Engineering Problems Solved](#four-real-world-edge-vision-problems-solved) &nbsp;|&nbsp; [System Architecture](#dual-path-architecture) &nbsp;|&nbsp; [Evaluation Benchmarks](#model-anatomy--held-out-evaluation) &nbsp;|&nbsp; [Extensibility](#modular-extension-paths)
 
 ---
 
-## System Architecture
-
-```
-[ Job Site Stream / CCTV / Video ]
-                |
-                v
-+---------------------------------------+
-|  Client Browser (Zero-Cloud Upload)   |
-|                                       |
-|  1. HTML5 Canvas & Video Decoding     |
-|     - Normalized 640x640 letterbox    |
-|     - RGB float32 tensor conversion   |
-|                                       |
-|  2. ONNX Runtime Web (WebAssembly)   |
-|     - Multithreaded SIMD execution   |
-|     - YOLO11n exported graph          |
-|                                       |
-|  3. Post-Processing & Analytics       |
-|     - Non-Maximum Suppression (NMS)   |
-|     - Confidence threshold filtering  |
-|     - PPE violation logic rules       |
-+---------------------------------------+
-                |
-                +---> [ Interactive Bounding Boxes & Warning Overlays ]
-                +---> [ Real-Time Safety Compliance Metric Dashboard ]
-                +---> [ Automated JSON Audit Event Dispatcher ]
-```
-
----
-
-## Key Features
-
-- **Real-Time Edge Detection:** Evaluates 17 industrial classes including workers, hardhats, safety vests, protective masks, dump trucks, excavators, and wheel loaders.
-- **Compliance Violation Rules:** Automated logic detecting high-hazard rule breaches:
-  - Worker detected without hardhat (`no-hardhat`).
-  - Worker detected without high-visibility safety vest (`no-safety vest`).
-  - Personnel within active machinery zones.
-- **Client-Side Privacy Guarantee:** 100% in-browser processing. Zero video bytes or photographic frames leave the client device.
-- **Dual Operating Modes:**
-  - **Instant Interactive Mode:** Pre-cached high-precision inference for instantaneous demonstration and compliance verification without network latency.
-  - **Live Edge ONNX Inference:** Dynamic WebAssembly model execution on arbitrary user-supplied image and video streams.
-- **Structured Audit Reporting:** Generates exportable, timestamped JSON compliance audit trails for occupational health and safety (OHS) recordkeeping.
-
----
-
-## Model Benchmark & Evaluation
-
-The underlying detector was fine-tuned on comprehensive industrial safety datasets using ultralytics YOLO11n with Mosaic and MixUp augmentations.
-
-| Metric | Benchmark Result | Notes |
+| System Dimension | Verified Specification | Architectural Guarantee |
 | :--- | :--- | :--- |
-| **Model Backbone** | YOLO11n (Nano) | Optimized for mobile/edge embedded devices |
-| **Input Dimensions** | 640 x 640 x 3 | Normalized letterbox RGB |
-| **Validation mAP@0.50** | 84.6% | Comprehensive across all 17 classes |
-| **Validation mAP@0.50:0.95** | 62.4% | Strict spatial IoU overlap |
-| **Warm Inference Latency** | 22 ms | On NVIDIA T4 / A100 GPU |
-| **Browser Wasm Latency** | 45 - 65 ms | Desktop Chrome (CPU SIMD Wasm) |
-| **Model Size** | ~10.4 MB | ONNX FP32 weight graph |
+| **Detection Architecture** | `YOLO11n` (`yolo11n.pt`) | `101` fused layers (`2,600,939` params, `6.5` GFLOPs) |
+| **Edge Weight Artifact** | `docs/models/best.onnx` (`10.18 MiB`) | `[1, 3, 640, 640]` float32 graph exported with `simplify=True` |
+| **Dataset Scope** | `pyimagesearch/construction-safety-object-detection-paligemma` | `307` train / `57` val (`221` obj) / `34` test (`73` obj) |
+| **Taxonomy & Violations** | **17** Jobsite Classes (`3` Critical Alerts) | Flags `no-hardhat`, `no-mask`, `no-safety vest` in real time |
+| **Held-Out Test Benchmark** | **`0.465` mAP@0.50** (`0.873` Box P) | Strong heavy machinery & hardhat signals (`0.749–0.984` AP50) |
+| **A100 Inference Latency** | **`4.7 ms`** test (`6.2 ms` val) | Paired with progressive browser background hydration (`v1.31.1`) |
+
+</div>
 
 ---
 
-## Supported Detection Classes
+## Why Edge Computer Vision for Construction Safety?
 
-- **Personnel & Protective Equipment:** `person`, `hardhat`, `safety vest`, `gloves`, `mask`, `safety shoes`, `safety net`.
-- **Compliance Hazards & Violations:** `no-hardhat`, `no-safety vest`, `no-mask`.
-- **Heavy Construction Equipment & Site Elements:** `excavators`, `dump truck`, `wheel loader`, `truck`, `mini-van`, `barricade`, `dumpster`.
+Deploying computer vision on active construction sites hits three immediate walls in practice: streaming multi-megapixel site footage to remote cloud GPUs saturates limited jobsite bandwidth, raises continuous API compute costs, and introduces worker privacy compliance risks. **SiteSight** executes the quantized `YOLO11n` ONNX graph locally inside the visitor's browser via **ONNX Runtime Web (`v1.31.1`)** WebAssembly SIMD execution—leaving every uploaded frame cleanly inside client memory.
 
----
-
-## Repository Structure
-
-```
-SiteSight-Safety-Vision/
-├── docs/                               # Production GitHub Pages distribution
-│   ├── index.html                      # Interactive safety audit web application
-│   ├── style.css                       # Modern dark-mode responsive stylesheet
-│   ├── app.js                          # Canvas engine, inference controller, NMS
-│   ├── sample-construction.jpg         # High-resolution benchmark scene
-│   ├── site_clip.mp4                   # Real active construction video stream
-│   ├── models/
-│   │   └── best.onnx                   # Optimized YOLO11 ONNX inference graph
-│   └── vendor/
-│       ├── ort.wasm.min.js             # ONNX Runtime Web loader
-│       └── ort-wasm-simd-threaded.wasm # Multithreaded SIMD WASM binary
-├── notebooks/
-│   └── Construction_Safety_AI.ipynb    # Executed PyTorch training & evaluation notebook
-├── models/
-│   └── best.pt                         # Trained PyTorch checkpoint
-└── README.md                           # Technical documentation
-```
+<div align="center">
+  <img src="assets/screenshots/sitesight-ui.png" alt="SiteSight Construction PPE Detection UI Showing Real-Time Hardhat Bounding Boxes" width="100%" />
+  <p><em>Live Browser Inspector: progressive sample preview immediately ready alongside async WebAssembly session hydration (`docs/index.html`, `docs/app.js`).</em></p>
+</div>
 
 ---
 
-## Quickstart & Local Execution
+## Four Real-World Edge Vision Problems Solved
 
-### 1. Web Demonstration (Static)
-No build steps or server runtimes required. Simply serve the repository root with any HTTP server:
+<div align="center">
+  <img src="assets/diagrams/diagram-1-problems-solved.png" alt="Four Real-World Edge Vision Challenges Solved by SiteSight" width="100%" />
+</div>
 
-```bash
-# Clone the repository
-git clone https://github.com/Abdulqader-Alshihabi/SiteSight-Safety-Vision.git
-cd SiteSight-Safety-Vision
-
-# Launch local server
-python -m http.server 8080 --directory docs
-```
-Navigate to `http://localhost:8080` in any modern web browser.
-
-### 2. Python Inference & Training Pipeline
-To inspect model weights or run batch evaluation using PyTorch:
-
-```bash
-# Create and activate virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: .\venv\Scripts\activate
-
-# Install dependencies
-pip install ultralytics onnxruntime opencv-python pillow
-
-# Run evaluation inference
-python -c "
-from ultralytics import YOLO
-model = YOLO('models/best.pt')
-results = model.predict('docs/sample-construction.jpg', conf=0.30, show=True)
-"
-```
+1. **Zero-Cloud Privacy via Browser WASM (`docs/app.js` + `docs/vendor/`):** Bundles `ort.wasm.min.js`, `ort-wasm-simd-threaded.mjs`, and the `10.18 MiB` `docs/models/best.onnx` directly for static GitHub Pages delivery (`numThreads = 1` so static hosting requires no COOP/COEP headers).
+2. **PaliGemma Box Normalization (`Construction_Safety_AI.ipynb`):** Upstream Hugging Face safety annotations (`(x, y, box_width, box_height)`) are deterministically transformed into normalized centered YOLO tensors (`center_x center_y width height`), preserving empty background frames (`4` train, `1` val, `1` test) to suppress false alarms.
+3. **Non-Blocking First Paint (`initBackgroundONNX()`):** Downloading a `10.68 MB` binary model shouldn't freeze the UI. SiteSight mounts `PRECACHED_SAMPLE_IMAGE` synchronously while initializing `ort.InferenceSession` asynchronously in the background.
+4. **Honest Separation of Offline Benchmarks vs. Browser Demo Modes:** Transparently distinguishes between full A100 offline evaluation (`val mAP50 = 0.409`, `test mAP50 = 0.465`), static precached image execution, and lightweight fallback simulation in `processVideoStream()` / cold-start custom drops while ONNX completes hydration.
 
 ---
 
-## Author & Engineering Credentials
+## Dual-Path Architecture
 
-**Abdulqader Alshihabi**  
-Computer Science Graduate · Islamic University of Madinah (GPA: 4.62 / 5.00, First Class Honors)  
-Software & AI Engineer specializing in Full-Stack Architecture, Deep Learning, and Cloud Systems.
+SiteSight bridges reproducible GPU training in [notebooks/Construction_Safety_AI.ipynb](notebooks/Construction_Safety_AI.ipynb) (`PyTorch 2.14.1`, `Ultralytics 8.4.211`, `NVIDIA A100-SXM4-80GB`) cleanly to static client inference via ONNX opset export:
 
-- **Portfolio:** [https://abdulqader-alshihabi.github.io/](https://abdulqader-alshihabi.github.io/)
-- **GitHub:** [@Abdulqader-Alshihabi](https://github.com/Abdulqader-Alshihabi)
-- **LinkedIn:** [https://www.linkedin.com/in/Abdulqader-Alshihabi/](https://www.linkedin.com/in/Abdulqader-Alshihabi/)
-- **Email:** [abdulqader.moh.2003@gmail.com](mailto:abdulqader.moh.2003@gmail.com)
+<div align="center">
+  <img src="assets/diagrams/diagram-2-architecture.png" alt="SiteSight End-to-End Pipeline from A100 Training to Browser ONNX WASM Tensorizer" width="100%" />
+</div>
+
+### Tensor Pipeline Inside `runONNXInference(img)`
+
+- **Input Canvas Preprocessor:** Draws any user photo onto an offscreen `640x640` 2D canvas (`willReadFrequently: true`) and packs RGBA channels into normalized `[0, 1]` CHW float32 memory (`[1, 3, 640, 640]`) fed under key `images`.
+- **Single-Shot Head Parsing:** Reads `results.output0.data` spanning **`8,400` candidate anchors × `21` channels** (`4` box coordinates + `17` class probabilities), thresholding `maxScore >= 0.25` and rescaling boxes (`scaleX = img.width / 640`, `scaleY = img.height / 640`).
+- **Compliance Export (`exportReport()`):** Generates downloadable `sitesight-safety-audit.json` payloads summarizing frame counts, `violations_detected`, and computed `compliance_rate`.
+- **Offline Video & Image Reporting (`Cell 8`):** For full-throughput batch auditing outside browser constraints, the notebook executes `model.predict(..., conf=0.30)`, encodes `libx264` annotated video via `ffmpeg`, and emits `<stem>_report.json`.
+
+<div align="center">
+  <img src="docs/assets/sample-construction.jpg" alt="SiteSight Benchmark Construction Crew Sample Frame" width="85%" />
+  <p><em>Bundled high-density crew benchmark image used for zero-latency cold-start PPE verification.</em></p>
+</div>
 
 ---
 
-## License
+## Model Anatomy & Held-Out Evaluation
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+Rather than quoting cherry-picked or unverified figures, all evaluation metrics below come directly from executed Cell 6 logs in `Construction_Safety_AI.ipynb` (`YOLO11n`, `40` epochs, `batch=8`, `AdamW lr=0.000476`, `amp=True`, `mosaic=1.0`):
+
+<div align="center">
+  <img src="assets/diagrams/diagram-3-evaluation-matrix.png" alt="SiteSight 17-Class Taxonomy and Held-Out Quantitative Benchmark" width="100%" />
+</div>
+
+### Verified Quantitative Breakdown
+
+| Evaluation Split | Images / Instances | Box Precision | Recall | mAP@0.50 | mAP@0.50:0.95 | A100 Inference |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Validation (`val`)** | `57` imgs / `221` inst (`1` bg) | `0.748` | `0.384` | `0.409` | `0.276` | `6.2 ms` (`0.1ms` pre / `1.0ms` post) |
+| **Held-Out (`test`)** | `34` imgs / `73` inst (`1` bg) | **`0.873`** | `0.369` | **`0.465`** | **`0.301`** | **`4.7 ms`** (`1.0ms` pre / `1.9ms` post) |
+
+- **High-Confidence Classes (Test `mAP50`):** `wheel loader` (`0.984`), `dump truck` (`0.850`), `hardhat` (`0.749`), `no-hardhat` (`0.724`), `no-safety vest` (`0.578`).
+- **Low-Sample / Small-Object Classes:** `safety vest` (`0.247`), `person` (`0.035`), `no-mask` (`0.0141`), `gloves` (`0.000` — constrained by tiny pixel area and `307` training scenes at `640px`).
+- **Model Compression Profile:** `181` unfused layers (`2,593,155` params) -> **`101` fused layers (`2,600,939` params, `6.5` GFLOPs)**; `models/best.pt` (`5.5 MB`) -> `docs/models/best.onnx` (`10.18 MiB`).
+
+---
+
+## Modular Extension Paths
+
+<div align="center">
+  <img src="assets/diagrams/diagram-4-extensibility-seams.png" alt="Four Modular Seams for Extending SiteSight Beyond Construction PPE" width="100%" />
+</div>
+
+- **Dataset & Taxonomy Swap:** Update `EXISTING_YOLO_YAML` in notebook Cell 4, retrain, export `best.onnx`, and sync `CLASSES`, `ALERT_CLASSES`, and `numChannels = 4 + CLASSES.length` in `docs/app.js`.
+- **Upgrading Browser Post-Processing:** `runONNXInference` is isolated cleanly to accept client-side IoU Non-Maximum Suppression, letterbox padding, and true per-frame `<video>` canvas capture without altering layout chrome.
+- **Local Development:** Run `python scripts/serve.py` (`ThreadingHTTPServer` registering `.mjs -> application/javascript`) so ONNX Runtime Web ES module workers load cleanly on localhost.
+
+<div align="center">
+
+[Open Live Safety App](https://abdulqader-alshihabi.github.io/SiteSight-Safety-Vision/) &nbsp;|&nbsp; [Portfolio](https://abdulqader-alshihabi.github.io/) &nbsp;|&nbsp; Built by **Abdulqader Alshihabi**
+
+</div>
