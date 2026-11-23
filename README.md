@@ -105,6 +105,6 @@ Rather than quoting cherry-picked or unverified figures, all evaluation metrics 
 
 <div align="center">
 
-[Open Live Safety App](https://abdulqader-alshihabi.github.io/SiteSight-Safety-Vision/) &nbsp;|&nbsp; [Portfolio](https://abdulqader-alshihabi.github.io/) &nbsp;|&nbsp; Built by **Abdulqader Alshihabi**
+[Open Live Safety App](https://abdulqader-alshihabi.github.io/SiteSight-Safety-Vision/) &nbsp;|&nbsp; [Portfolio](https://abdulqader-alshihabi.github.io/) &nbsp;|&nbsp; [LinkedIn](https://www.linkedin.com/in/abdulqader-alshihabi-859b19260/) &nbsp;|&nbsp; Built by **Abdulqader Alshihabi**
 
 </div>
