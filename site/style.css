@@ -615,3 +615,17 @@ body {
 .footer-links a:hover {
   color: var(--text-main);
 }
+
+.export-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tag-empty {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+[hidden] {
+  display: none !important;
+}

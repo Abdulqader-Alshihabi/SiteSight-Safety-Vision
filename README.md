@@ -18,9 +18,9 @@
 | **Detection Architecture** | `YOLO11n` (`yolo11n.pt`) | `101` fused layers (`2,600,939` params, `6.5` GFLOPs) |
 | **Edge Weight Artifact** | `docs/models/best.onnx` (`10.18 MiB`) | `[1, 3, 640, 640]` float32 graph exported with `simplify=True` |
 | **Dataset Scope** | `pyimagesearch/construction-safety-object-detection-paligemma` | `307` train / `57` val (`221` obj) / `34` test (`73` obj) |
-| **Taxonomy & Violations** | **17** Jobsite Classes (`3` Critical Alerts) | Flags `no-hardhat`, `no-mask`, `no-safety vest` in real time |
+| **Taxonomy & Violations** | **17** Jobsite Classes (`3` Critical Alerts) | Flags `no-hardhat`, `no-mask`, `no-safety vest` |
 | **Held-Out Test Benchmark** | **`0.465` mAP@0.50** (`0.873` Box P) | Strong heavy machinery & hardhat signals (`0.749–0.984` AP50) |
-| **A100 Inference Latency** | **`4.7 ms`** test (`6.2 ms` val) | Paired with progressive browser background hydration (`v1.31.1`) |
+| **A100 Inference Latency** | **`4.7 ms`** test (`6.2 ms` val) | GPU figure; browser WASM is far slower (see Video Loop below) |
 
 </div>
 
@@ -28,11 +28,11 @@
 
 ## Why Edge Computer Vision for Construction Safety?
 
-Deploying computer vision on active construction sites hits three immediate walls in practice: streaming multi-megapixel site footage to remote cloud GPUs saturates limited jobsite bandwidth, raises continuous API compute costs, and introduces worker privacy compliance risks. **SiteSight** executes the quantized `YOLO11n` ONNX graph locally inside the visitor's browser via **ONNX Runtime Web (`v1.31.1`)** WebAssembly SIMD execution—leaving every uploaded frame cleanly inside client memory.
+Deploying computer vision on active construction sites hits three immediate walls in practice: streaming multi-megapixel site footage to remote cloud GPUs saturates limited jobsite bandwidth, raises continuous API compute costs, and introduces worker privacy compliance risks. **SiteSight** executes the `YOLO11n` ONNX graph locally inside the visitor's browser via **ONNX Runtime Web (`v1.31.1`)** WebAssembly SIMD execution—leaving every uploaded frame cleanly inside client memory.
 
 <div align="center">
-  <img src="assets/screenshots/sitesight-ui.png" alt="SiteSight Construction PPE Detection UI Showing Real-Time Hardhat Bounding Boxes" width="100%" />
-  <p><em>Live Browser Inspector: progressive sample preview immediately ready alongside async WebAssembly session hydration (`docs/index.html`, `docs/app.js`).</em></p>
+  <img src="assets/screenshots/sitesight-ui.png" alt="SiteSight Construction PPE Detection UI Showing Hardhat Bounding Boxes" width="100%" />
+  <p><em>Live Browser Inspector: sample image analysed by the ONNX model in the browser (`docs/index.html`, `docs/app.js`).</em></p>
 </div>
 
 ---
@@ -45,8 +45,8 @@ Deploying computer vision on active construction sites hits three immediate wall
 
 1. **Zero-Cloud Privacy via Browser WASM (`docs/app.js` + `docs/vendor/`):** Bundles `ort.wasm.min.js`, `ort-wasm-simd-threaded.mjs`, and the `10.18 MiB` `docs/models/best.onnx` directly for static GitHub Pages delivery (`numThreads = 1` so static hosting requires no COOP/COEP headers).
 2. **PaliGemma Box Normalization (`Construction_Safety_AI.ipynb`):** Upstream Hugging Face safety annotations (`(x, y, box_width, box_height)`) are deterministically transformed into normalized centered YOLO tensors (`center_x center_y width height`), preserving empty background frames (`4` train, `1` val, `1` test) to suppress false alarms.
-3. **Non-Blocking First Paint (`initBackgroundONNX()`):** Downloading a `10.68 MB` binary model shouldn't freeze the UI. SiteSight mounts `PRECACHED_SAMPLE_IMAGE` synchronously while initializing `ort.InferenceSession` asynchronously in the background.
-4. **Honest Separation of Offline Benchmarks vs. Browser Demo Modes:** Transparently distinguishes between full A100 offline evaluation (`val mAP50 = 0.409`, `test mAP50 = 0.465`), static precached image execution, and lightweight fallback simulation in `processVideoStream()` / cold-start custom drops while ONNX completes hydration.
+3. **Non-Blocking Loading (`loadModel()`):** The `10.68 MB` model downloads in the background and inference runs in a Web Worker (`ort.env.wasm.proxy`), so the page stays responsive. Until the model is ready the page shows the picture with no boxes and says it is loading.
+4. **No Simulated Results (`docs/app.js`):** Every box, for sample and uploaded images and videos, comes from running `best.onnx` on the exact frame being shown. If the model fails to load, the page reports the failure, draws nothing and disables the report export.
 
 ---
 
@@ -58,16 +58,17 @@ SiteSight bridges reproducible GPU training in [notebooks/Construction_Safety_AI
   <img src="assets/diagrams/diagram-2-architecture.png" alt="SiteSight End-to-End Pipeline from A100 Training to Browser ONNX WASM Tensorizer" width="100%" />
 </div>
 
-### Tensor Pipeline Inside `runONNXInference(img)`
+### Tensor Pipeline Inside `detect()`
 
-- **Input Canvas Preprocessor:** Draws any user photo onto an offscreen `640x640` 2D canvas (`willReadFrequently: true`) and packs RGBA channels into normalized `[0, 1]` CHW float32 memory (`[1, 3, 640, 640]`) fed under key `images`.
-- **Single-Shot Head Parsing:** Reads `results.output0.data` spanning **`8,400` candidate anchors × `21` channels** (`4` box coordinates + `17` class probabilities), thresholding `maxScore >= 0.25` and rescaling boxes (`scaleX = img.width / 640`, `scaleY = img.height / 640`).
-- **Compliance Export (`exportReport()`):** Generates downloadable `sitesight-safety-audit.json` payloads summarizing frame counts, `violations_detected`, and computed `compliance_rate`.
+- **Input Canvas Preprocessor:** Letterboxes the frame into a `640x640` canvas (aspect ratio kept, grey padding, as in training) and packs RGBA channels into normalized `[0, 1]` CHW float32 memory (`[1, 3, 640, 640]`) fed under key `images`.
+- **Decoding and NMS (`docs/detector.js`):** Reads `results.output0.data` spanning **`8,400` candidate anchors × `21` channels** (`4` box coordinates + `17` class probabilities), keeps `maxScore >= 0.25`, maps boxes back to source pixels, then removes same-class duplicates with non-maximum suppression at IoU `0.5`. Tested by `node scripts/test_detector.mjs`.
+- **Video Loop (`analyseVideo()`):** Analyses one frame at a time and displays that same frame with its boxes. Single-threaded WASM took roughly `270–430 ms` per frame on the development PC (about `2–4` frames/s), so frames in between are skipped.
+- **Compliance Export (`exportReport()`):** Downloads `sitesight-safety-audit.json` for the image or the single video frame on screen, with its source, `violations_detected` and `ppe_compliance_rate` (worn PPE ÷ all PPE observations, `null` when none were seen).
 - **Offline Video & Image Reporting (`Cell 8`):** For full-throughput batch auditing outside browser constraints, the notebook executes `model.predict(..., conf=0.30)`, encodes `libx264` annotated video via `ffmpeg`, and emits `<stem>_report.json`.
 
 <div align="center">
   <img src="docs/assets/sample-construction.jpg" alt="SiteSight Benchmark Construction Crew Sample Frame" width="85%" />
-  <p><em>Bundled high-density crew benchmark image used for zero-latency cold-start PPE verification.</em></p>
+  <p><em>Bundled high-density crew benchmark image analysed when the page opens.</em></p>
 </div>
 
 ---
@@ -89,6 +90,7 @@ Rather than quoting cherry-picked or unverified figures, all evaluation metrics 
 
 - **High-Confidence Classes (Test `mAP50`):** `wheel loader` (`0.984`), `dump truck` (`0.850`), `hardhat` (`0.749`), `no-hardhat` (`0.724`), `no-safety vest` (`0.578`).
 - **Low-Sample / Small-Object Classes:** `safety vest` (`0.247`), `person` (`0.035`), `no-mask` (`0.0141`), `gloves` (`0.000` — constrained by tiny pixel area and `307` training scenes at `640px`).
+- **Sample Video Is a Hard Case:** Over `68` frames sampled at 2 fps, the model found nothing in `26`, never detected a person or vest, and only `2` hardhats scored `0.50` or higher. It is kept in the demo to show the model's limits on small, distant workers.
 - **Model Compression Profile:** `181` unfused layers (`2,593,155` params) -> **`101` fused layers (`2,600,939` params, `6.5` GFLOPs)**; `models/best.pt` (`5.5 MB`) -> `docs/models/best.onnx` (`10.18 MiB`).
 
 ---
@@ -99,8 +101,8 @@ Rather than quoting cherry-picked or unverified figures, all evaluation metrics 
   <img src="assets/diagrams/diagram-4-extensibility-seams.png" alt="Four Modular Seams for Extending SiteSight Beyond Construction PPE" width="100%" />
 </div>
 
-- **Dataset & Taxonomy Swap:** Update `EXISTING_YOLO_YAML` in notebook Cell 4, retrain, export `best.onnx`, and sync `CLASSES`, `ALERT_CLASSES`, and `numChannels = 4 + CLASSES.length` in `docs/app.js`.
-- **Upgrading Browser Post-Processing:** `runONNXInference` is isolated cleanly to accept client-side IoU Non-Maximum Suppression, letterbox padding, and true per-frame `<video>` canvas capture without altering layout chrome.
+- **Dataset & Taxonomy Swap:** Update `EXISTING_YOLO_YAML` in notebook Cell 4, retrain, export `best.onnx`, and sync `CLASSES` in `docs/detector.js` and `ALERT_CLASSES` / `PPE_CLASSES` in `docs/app.js`.
+- **Faster Browser Inference:** `detect()` is the single inference entry point, so a WebGPU execution provider can replace WASM without touching the UI.
 - **Local Development:** Run `python scripts/serve.py` (`ThreadingHTTPServer` registering `.mjs -> application/javascript`) so ONNX Runtime Web ES module workers load cleanly on localhost.
 
 <div align="center">

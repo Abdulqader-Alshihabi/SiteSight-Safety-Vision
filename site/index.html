@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1120">
-  <title>SiteSight — Real-Time Construction Safety & PPE Computer Vision</title>
-  <meta name="description" content="Interactive edge AI demonstration for real-time construction site safety and PPE compliance. Built by Abdulqader Alshihabi.">
+  <title>SiteSight — In-Browser Construction Safety & PPE Computer Vision</title>
+  <meta name="description" content="Interactive edge AI demonstration for construction site safety and PPE compliance. Built by Abdulqader Alshihabi.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="vendor/ort.wasm.min.js" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="detector.js?v=5" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
   <div class="app-container">
@@ -43,8 +44,8 @@
           <span class="pulse-dot"></span>
           <span>Zero-Cloud Edge Computer Vision</span>
         </div>
-        <h1 class="hero-title">Real-Time Construction Site Safety &amp; PPE Audit</h1>
-        <p class="hero-desc">Instant browser-based object detection identifying workers, hardhats, safety vests, masks, and heavy equipment with sub-30ms inference latency.</p>
+        <h1 class="hero-title">In-Browser Construction Site Safety &amp; PPE Audit</h1>
+        <p class="hero-desc">Browser-based object detection identifying workers, hardhats, safety vests, masks, and heavy equipment running a YOLO11n model entirely on your device. A research demo that misses items, not a substitute for a safety inspection.</p>
         <div class="hero-meta">
           <span class="meta-tag">Architecture: YOLO11n + ONNX WebAssembly</span>
           <span class="meta-tag">Privacy: 100% Client-Side In-Browser</span>
@@ -64,7 +65,7 @@
               </button>
               <button id="btnSampleVideo" class="sample-pill" type="button">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                <span>Sample Video (Active Site)</span>
+                <span>Sample Video (Hard Case)</span>
               </button>
             </div>
 
@@ -76,7 +77,7 @@
                 </div>
                 <div class="drop-text">
                   <strong>Drop custom image or video here</strong>
-                  <span>Supports JPG, PNG, WebP, MP4 (Max 50MB)</span>
+                  <span>Supports JPG, PNG, WebP, MP4</span>
                 </div>
                 <button id="btnBrowse" type="button" class="browse-btn">Browse File</button>
               </div>
@@ -86,9 +87,9 @@
           <div class="card-section">
             <div class="section-header-flex">
               <h3 class="section-label">2. Detection Threshold</h3>
-              <span id="thresholdVal" class="val-badge">50%</span>
+              <span id="thresholdVal" class="val-badge">30%</span>
             </div>
-            <input id="thresholdSlider" type="range" min="25" max="90" value="50" class="slider">
+            <input id="thresholdSlider" type="range" min="25" max="90" value="30" class="slider">
             <div class="slider-ticks">
               <span>25% (High Recall)</span>
               <span>50% (Balanced)</span>
@@ -101,19 +102,19 @@
             <div class="metrics-grid">
               <div class="metric-box">
                 <span class="metric-label">Detected Items</span>
-                <span id="metricCount" class="metric-val">5</span>
+                <span id="metricCount" class="metric-val">–</span>
               </div>
               <div class="metric-box">
-                <span class="metric-label">Safety Compliance</span>
-                <span id="metricCompliance" class="metric-val success">100%</span>
+                <span class="metric-label">PPE Compliance</span>
+                <span id="metricCompliance" class="metric-val neutral">–</span>
               </div>
               <div class="metric-box">
                 <span class="metric-label">PPE Violations</span>
-                <span id="metricViolations" class="metric-val neutral">0</span>
+                <span id="metricViolations" class="metric-val neutral">–</span>
               </div>
               <div class="metric-box">
                 <span class="metric-label">Latency</span>
-                <span id="metricLatency" class="metric-val accent">Instant</span>
+                <span id="metricLatency" class="metric-val accent">–</span>
               </div>
             </div>
 
@@ -123,7 +124,7 @@
             </div>
 
             <div class="action-row">
-              <button id="btnExportReport" type="button" class="export-btn">
+              <button id="btnExportReport" type="button" class="export-btn" disabled>
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span>Export Inspection JSON</span>
               </button>
@@ -141,7 +142,7 @@
               <span class="pulse-indicator live"></span>
               <span id="viewTitle" class="view-title">Site Inspection Viewport</span>
             </div>
-            <div id="engineStatus" class="engine-status">Interactive Preview (Client Edge)</div>
+            <div id="engineStatus" class="engine-status" role="status">Loading model...</div>
           </div>
 
           <div class="canvas-container" id="canvasContainer">
